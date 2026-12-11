@@ -73,13 +73,19 @@ tests/                  验收契约（node:test + 浏览器冒烟）
 
 ## 打包分发
 
+两种产物，按目标机器是否装了 Node.js 选择：
+
 ```powershell
-npm run dist      # 等价于 powershell -ExecutionPolicy Bypass -File scripts/package.ps1
+npm run dist           # 轻量包：dist/ShiJi-<version>-win.zip（需要目标机有 Node.js ≥ 20）
+npm run dist:portable  # 便携版：dist/ShiJi-<version>-portable-win-x64.zip（自带运行时，双击即用）
 ```
 
-产物 `dist/ShiJi-<version>-win.zip` 只含运行必需文件（`launcher.mjs`、`server/`、`public/`、
-`package.json`、`README.md`），解压后 `node launcher.mjs` 即可用；不含 `tests/`、`docs/`、`.git`。
-脚本会在打包后跑一次 `launcher.mjs --dry-run` 自检，失败即退出非 0。
+- **轻量包**只含 `launcher.mjs`、`server/`、`public/`、`package.json`、`README.md`；解压后 `node launcher.mjs`。
+- **便携版**额外内置 `node.exe` 与 `ShiJi.exe`（C# 写的图形入口）：解压后双击 `ShiJi.exe` 即可，
+  目标机无需安装 Node.js；窗口关闭时服务与临时浏览器配置一并清理。
+- 两个脚本都会在打包后解压产物做自检（`launcher.mjs --dry-run`，便携版还会真跑一次 `ShiJi.exe --dry-run`），
+  失败即删包并以非 0 退出。
+- 便携包未做代码签名，首次运行 Windows SmartScreen 可能提示「更多信息 → 仍要运行」。
 
 ## 测试
 

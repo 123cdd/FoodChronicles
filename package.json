@@ -1,6 +1,6 @@
 {
   "name": "shiji",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "食纪 · 一句话记账的饮食健康记录软件",
   "type": "module",
@@ -17,6 +17,7 @@
     "test:fe": "node --test tests/frontend-shell.test.js tests/frontend-live.test.js",
     "test:launcher": "node --test tests/launcher.test.js",
     "smoke": "node tests/ui-smoke.mjs",
-    "dist": "powershell -ExecutionPolicy Bypass -File scripts/package.ps1"
+    "dist": "powershell -ExecutionPolicy Bypass -File scripts/package.ps1",
+    "dist:portable": "powershell -ExecutionPolicy Bypass -File scripts/build-portable.ps1"
   }
 }
