@@ -1,0 +1,7 @@
+node_modules/
+data/
+*.log
+dist/
+worktrees/
+.DS_Store
+Thumbs.db

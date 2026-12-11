@@ -1,0 +1,20 @@
+{
+  "name": "shiji",
+  "version": "0.1.0",
+  "private": true,
+  "description": "食纪 · 一句话记账的饮食健康记录软件",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/launcher.js",
+    "server": "node server/server.js",
+    "test": "node --test tests",
+    "test:core": "node --test tests/core.test.js",
+    "test:ai": "node --test tests/ai.test.js",
+    "test:api": "node --test tests/api.test.js",
+    "test:launcher": "node --test tests/launcher.test.js",
+    "smoke": "node tests/ui-smoke.mjs"
+  }
+}
