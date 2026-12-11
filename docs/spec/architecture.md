@@ -274,3 +274,10 @@ export async function createApp({ dataDir, aiFetch, timeoutMs = 60000 } = {})
 - ESM、2 空格缩进、单引号、分号；函数命名与契约一致。
 - 不做「顺手重构」：只改任务卡 `allowed_paths`。
 - 所有用户可见文案用中文。
+
+## 8. 需求文档漂移记录（以实现口径为准）
+
+- `docs/requirements.md` 6.3 旧写法 `{"action":"add","entries":[...]}` 已被 4.5 的
+  `{"actions":[{"type":"add_entry",...}]}` 取代；测试与实现都是后者。
+- `requirements.md` 6.3 的「需确认」项统一按 4.5 处理：AI 回复解析失败 → 失败提示 + warnings，
+  不写库；`delete_entry` 同时接受 `id` 或 `keyword`（keyword 命中的最近条目）。
