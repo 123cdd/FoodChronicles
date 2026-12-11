@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>食纪 · 吃得明白</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#overview">跳到今日概览</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">食</span>
+      <span class="brand-name">食纪</span>
+    </div>
+
+    <nav class="datebar" aria-label="日期切换">
+      <button id="prev-day" type="button" class="icon-btn" aria-label="前一天">‹</button>
+      <button id="date-label" type="button" class="date-label" aria-label="选择日期" title="点击选择日期">
+        <time datetime="">今天</time>
+      </button>
+      <input id="date-picker" class="date-picker" type="date" aria-label="选择日期" tabindex="-1">
+      <button id="next-day" type="button" class="icon-btn" aria-label="后一天">›</button>
+      <button id="today-btn" type="button" class="btn btn-ghost btn-small">今天</button>
+    </nav>
+
+    <div class="topbar-right">
+      <span id="status-dot" class="status-dot" data-state="idle" role="status" aria-live="polite">
+        <span class="status-pip" aria-hidden="true"></span><span class="status-text">已连接</span>
+      </span>
+      <button id="settings-btn" type="button" class="btn btn-secondary btn-small" aria-haspopup="dialog" aria-controls="settings-drawer">设置</button>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" hidden></div>
+
+  <main class="layout">
+    <div class="col-main">
+      <section class="card" id="overview" data-testid="overview" aria-labelledby="overview-heading">
+        <div class="section-head">
+          <h2 id="overview-heading">今日概览</h2>
+        </div>
+        <p class="skeleton">加载中…</p>
+      </section>
+
+      <section class="card" id="week" aria-label="本周视图">
+        <div class="section-head">
+          <h2>本周视图</h2>
+        </div>
+        <p class="skeleton">本周视图加载中…</p>
+      </section>
+
+      <section class="card" id="records" aria-labelledby="records-heading">
+        <div class="section-head">
+          <h2 id="records-heading">今日记录</h2>
+        </div>
+        <p class="skeleton">加载中…</p>
+      </section>
+    </div>
+
+    <aside class="col-chat">
+      <section class="card chat-card" id="chat" aria-label="AI 对话">
+        <div class="section-head">
+          <h2>AI 对话</h2>
+        </div>
+        <p class="chat-placeholder">对话模块加载中…</p>
+      </section>
+    </aside>
+  </main>
+
+  <div id="settings-drawer" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">食纪需要 JavaScript 才能记录饮食，请在浏览器设置里开启。</p>
+  </noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
