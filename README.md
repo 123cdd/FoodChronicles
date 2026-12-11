@@ -86,6 +86,18 @@ npm run dist:portable  # 便携版：dist/ShiJi-<version>-portable-win-x64.zip�
 - 两个脚本都会在打包后解压产物做自检（`launcher.mjs --dry-run`，便携版还会真跑一次 `ShiJi.exe --dry-run`），
   失败即删包并以非 0 退出。
 - 便携包未做代码签名，首次运行 Windows SmartScreen 可能提示「更多信息 → 仍要运行」。
+- 解压到普通目录（桌面、下载、`D:\Apps` 都行）再双击；不要把「沙箱工作区里就地解压的副本」当正式安装用。
+
+### 0.2.1 · 双击「没反应」的修复
+
+便携版曾出现双击后毫无反应：若程序文件带有 **低完整性标签**（Low IL，例如在沙箱/受限工作区里就地解压出的副本），
+Windows 会按镜像标签把进程降为 Low IL，进程写不了 `%LOCALAPPDATA%` 与 `%TEMP%`，
+服务端起不来、包装器又静默退出，用户只看到「没反应」。0.2.1 起：
+
+- 数据目录按 `SHIJI_DATA_DIR` → `%LOCALAPPDATA%\ShiJi` → `程序目录\data` → `%TEMP%\ShiJi-data`
+  依次探测，取第一个真正可写的；浏览器临时配置目录同样回退到 `程序目录\data\window`。
+- 启动失败不再静默：子进程输出写入程序目录的 `启动日志.txt` 并弹窗说明退出码与原因。
+- 想让数据固定在指定位置，设置 `SHIJI_DATA_DIR`（不可写时会明确报错，不会悄悄换目录）。
 
 ## 测试
 
