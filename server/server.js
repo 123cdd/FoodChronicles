@@ -88,8 +88,9 @@ function isValidDateText(value) {
 }
 
 function defaultDataDir() {
-  const roaming = process.env.APPDATA || join(os.homedir(), 'AppData', 'Roaming');
-  return join(roaming, 'shiji');
+  // 与 launcher.mjs 和 README 保持一致：%LOCALAPPDATA%\ShiJi（非 Roaming）。
+  const base = process.env.LOCALAPPDATA || join(os.homedir(), 'AppData', 'Local');
+  return join(base, 'ShiJi');
 }
 
 function defaultPublicDir() {
