@@ -78,3 +78,13 @@ api 等 core+ai；live 等壳；验收等全部。
 - 全量证据：60 个 `node:test` 用例、1 条浏览器冒烟、1 条启动器 dry-run，全部 exit 0。
 - 发布后补做**真窗口生命周期实测**（临时数据目录、专属 `--user-data-dir`）：服务就绪 → 窗口打开 →
   收到前端心跳 → 关闭窗口进程 → launcher 清理并 `exit 0`，残留 msedge 进程 0。A1 不再是纸面结论。
+
+## 第 3 轮 · 打包与 0.1.1（2026-12-11）
+
+- 补 `scripts/package.ps1`：按 `package.json` 版本产出 `dist/ShiJi-<version>-win.zip`，只含
+  `launcher.mjs`、`server/`、`public/`、`package.json`、`README.md`；打包后自动解压到临时目录跑
+  `launcher.mjs --dry-run` 自检，失败即删包并以非 0 退出。
+- `npm run dist` 暴露同一入口；`dist/` 已在 `.gitignore`。
+- 0.1.1 走完整 Gitflow：`release/0.1.1` → `main` 打 `v0.1.1` → 合回 `develop`，三个 ref 推送远端。
+- 经验：Windows PowerShell 5.1 会把无 BOM 的 UTF-8 脚本按 ANSI 解析，中文输出直接变成
+  「字符串缺少终止符」；脚本正文与消息一律用 ASCII，中文只留在文档里。
