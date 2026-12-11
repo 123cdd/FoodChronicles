@@ -280,4 +280,4 @@ export async function createApp({ dataDir, aiFetch, timeoutMs = 60000 } = {})
 - `docs/requirements.md` 6.3 旧写法 `{"action":"add","entries":[...]}` 已被 4.5 的
   `{"actions":[{"type":"add_entry",...}]}` 取代；测试与实现都是后者。
 - `requirements.md` 6.3 的「需确认」项统一按 4.5 处理：AI 回复解析失败 → 失败提示 + warnings，
-  不写库；`delete_entry` 同时接受 `id` 或 `keyword`（keyword 命中的最近条目）。
+  不写库；`delete_entry` **只按 `id` 删除**（缺少 id 记入 errors，不误删；按关键词删除不在 0.1.0 范围）。

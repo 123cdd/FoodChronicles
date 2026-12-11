@@ -14,10 +14,11 @@
 |---|---|---|---|
 | lead（root） | 1 | 全部 | 规格、测试、种子、合并、启动器、发布、实验日志 |
 | implementer-be-core | 子智能体 | `server/lib/{store,targets,seed}.js` | 领域与存储 |
-| implementer-be-ai | 子智能体 | `server/lib/{parser,prompt,ai,chat}.js` | AI 协议与对话编排 |
-| implementer-be-api | 子智能体 | `server/{server.js}`, `server/lib/{config,backup}.js` | HTTP API |
+| implementer-be-ai | 子智能体 | `server/lib/{parser,prompt,ai,chat,config}.js` | AI 协议、对话编排、AI 配置 |
+| implementer-be-api | 子智能体 | `server/{server.js}`, `server/lib/backup.js` | HTTP API |
 | implementer-fe-shell | 子智能体 | `public/{index.html,css/**}`, `public/js/{api,format,state,app}.js`, `public/js/components/{overview,records,settings}.js` | 壳、今日页、设置 |
 | implementer-fe-live | 子智能体 | `public/js/components/{week,chat}.js` | 本周图、对话 |
+| implementer-launcher | 子智能体 | `launcher.mjs` | 启动器与心跳退出 |
 | verifier | 子智能体 | 无 | 全量验收报告（命令 + 退出码 + 原始输出） |
 
 ## 3. 任务板
@@ -52,6 +53,24 @@
 | NOOP 拦截 | 因无改动被拦下的卡数 |
 
 低于经验阈值（一次通过率 <60%、平均返工 >1.5）时，在实验日志里记「任务卡写得不够细」或「依赖没表达清楚」。
+
+## 5.1 本轮实测（2026-12-11，0.1.0）
+
+| 任务 | 实现者 | 首轮 verify | 返工 | 合并 |
+|---|---|---|---|---|
+| T-101 core | implementer-core | ✗（lead 测试断言笔误：protein 80→70） | 1 轮（只改测试，实现未动） | 98a8331 |
+| T-102 ai | implementer-ai | ✓ | 0 | d7df2f6 |
+| T-103 api | implementer-api | ✓ | 0 | 3ea52f2 |
+| T-104 fe-shell | implementer-shell | ✓ | 0 | f2898c8 |
+| T-105 fe-live | implementer-live | ✓ | 0 | 7b2fe45 |
+| T-106 launcher | implementer-launcher | ✓ | 0 | a22ca92 |
+| T-107 验收 | verifier | ✓（60/60、冒烟通过、红线通过） | 0 | 报告见实验日志 |
+
+- 一次通过率：5/6 ≈ 83%（唯一失败源于 lead 测试笔误，非实现缺陷）。
+- 合并冲突：0；越界改动：0；NOOP 拦截：0。
+- 墙钟：首个子智能体 11:48 派发 → 全部功能合并 13:30，约 1 h 42 min（含一次 1.5 h 的机器空闲）。
+- 合并后由 lead 修的集成缺陷：对话条数透传、刷新清空本地对话、ui-smoke 的 `spawnSync` 阻塞同进程服务、
+  服务端默认数据目录与文档不一致。
 
 ## 6. 失败处理
 
