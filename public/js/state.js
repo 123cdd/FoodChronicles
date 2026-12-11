@@ -54,10 +54,19 @@ export function createStateStore(initial = {}) {
     try {
       const data = await api.getState(date || undefined);
       const ai = (data && data.ai) || {};
+      // 服务端不保存对话历史，本地消息在刷新时不能被清空（chat.pending 同理保留本地值）。
+      const localChat = state.chat || { messages: [], pending: false };
+      const serverChat = (data && data.chat) || {};
       const merged = set({
         ...data,
         date: data.date || date || null,
         today: data.today || null,
+        chat: {
+          messages: Array.isArray(serverChat.messages) && serverChat.messages.length
+            ? serverChat.messages
+            : localChat.messages,
+          pending: typeof serverChat.pending === 'boolean' ? serverChat.pending : localChat.pending,
+        },
         config: {
           base_url: ai.base_url || '',
           model: ai.model || '',

@@ -374,10 +374,11 @@ async function handleChatSend(message) {
     const result = await api.chat(text, date);
     const reply = (result && (result.reply || result.message)) || '（没有回复）';
     const warnings = (result && Array.isArray(result.warnings) && result.warnings) || [];
+    const applied = result && result.applied;
     const meta = {
-      recorded: Boolean(result && result.recorded),
+      recorded: Number(result && result.recorded) || 0,
       profileUpdated: Boolean(result && result.profileUpdated),
-      applied: Boolean(result && result.applied),
+      applied: Boolean(applied && (Array.isArray(applied) ? applied.length : true)),
       warnings,
     };
     setChat([...messages, { role: 'assistant', text: reply, meta }], false);
