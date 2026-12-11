@@ -31,9 +31,9 @@ launcher.js
 ## 3. 目录结构
 
 ```
+launcher.mjs           # 窗口启动器（浏览器选择、心跳、退出清理；--dry-run 可测）
 server/
   server.js            # HTTP 入口 + 路由 + 静态托管 + CLI 启动
-  launcher.js          # 窗口启动器（浏览器选择、心跳、退出清理）
   lib/
     store.js           # JSON 数据存取（profile / entries / week / 导入导出）
     targets.js         # Mifflin-St Jeor 目标计算

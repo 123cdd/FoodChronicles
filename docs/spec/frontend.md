@@ -126,6 +126,26 @@ js/components/settings.js  export function renderSettings(state): string;
 js/app.js       bootstrap；动态 import week/chat，缺失时显示占位（便于并行开发）
 ```
 
+前端 state 形状（组件入参，测试夹具同此）：
+
+```js
+{
+  date, today,
+  profile, targets,
+  day: { date, entries, groups, totals },
+  week,
+  ai: { configured, has_key, base_url, model },
+  config: { base_url, model, has_key },
+  status: 'idle' | 'loading' | 'error',
+  error: string | null,
+  chat: { messages: [{ role:'user'|'assistant'|'system', text, meta? }], pending: boolean },
+  toast: { message, action? } | null
+}
+```
+
+- `format.fmtKcal(n)` 返回整数字符串（`1927`）；`format.fmt1(n)` 恒为一位小数（`44` → `44.0`）。
+- 本周柱状图每根柱子必须带 `data-date="YYYY-MM-DD"`（测试与 E2E 依赖）。
+- 渲染函数只返回 HTML 字符串，**不得在模块顶层触碰 `document`/`window`**，否则 Node 测试无法导入。
 - `app.js` 每次 state 变化后重渲染各区块；不要在渲染里直接绑定事件，绑定统一走 `bind*`。
 - 所有动态文本用 `textContent` / 转义，禁止把 AI 回复或用户输入直接 `innerHTML`。
 - 前端每 2s `POST /api/heartbeat`；`document.visibilityState === 'hidden'` 时继续（窗口关闭即停）。

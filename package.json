@@ -8,12 +8,13 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node server/launcher.js",
+    "start": "node launcher.mjs",
     "server": "node server/server.js",
     "test": "node --test tests",
     "test:core": "node --test tests/core.test.js",
     "test:ai": "node --test tests/ai.test.js",
     "test:api": "node --test tests/api.test.js",
+    "test:fe": "node --test tests/frontend-shell.test.js tests/frontend-live.test.js",
     "test:launcher": "node --test tests/launcher.test.js",
     "smoke": "node tests/ui-smoke.mjs"
   }
