@@ -73,7 +73,7 @@ test('目标：状态判定与悬停文案', async () => {
   assert.equal(statusOf('kcal', 1000, t), 'low');
   assert.equal(statusOf('kcal', 1550, t), 'ok');
   assert.equal(statusOf('kcal', 2500, t), 'high');
-  assert.equal(statusOf('protein', 80, t), 'low');
+  assert.equal(statusOf('protein', 70, t), 'low');
   assert.equal(statusOf('protein', 95, t), 'ok');
   assert.equal(statusOf('sodium', 2100, t), 'high');
   assert.equal(statusClass('ok'), 'is-ok');

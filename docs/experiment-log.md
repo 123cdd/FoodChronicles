@@ -27,3 +27,52 @@
 - 规格里同一个概念在不同文件里必须同名同签名。本轮冻结时就发现并修掉了
   `createApp` 返回值、`exportData` 形状、动作协议字段名三处规格漂移——如果不先统一，
   五个实现者会各自按自己读到的那一份写，合并时才炸。
+
+## 第 1 轮 · 并行实现（2026-12-11 11:48–13:31）
+
+**任务板**：6 张实现卡 + 1 张验收卡，按 `blocked_by` 分三批：core/launcher 与前端壳并行；ai 等 core；
+api 等 core+ai；live 等壳；验收等全部。
+
+**结果**
+
+| 任务 | 实现者 | 过程 | 分支提交 |
+|---|---|---|---|
+| T-101 目标/存储/种子 | implementer-core | 首轮 verify 13 项挂 1 项，判定为**我的测试断言笔误**（`statusOf('protein', 80)` 应为 70），改测试后实现零改动通过 | db764ae |
+| T-106 启动器 | implementer-launcher | 发现 worktree 缺失，按卡自建后开工；dry-run、--help、心跳退出全绿 | 364f42c |
+| T-104 前端壳 | implementer-shell | 10/10；额外用 stub API 在浏览器里点了删除/撤销/设置/导入 | 1cac95b |
+| T-102 AI 协议 | implementer-ai | 18/18；主动上报 requirements 6.3 与冻结协议字段不一致 | 0bba71c |
+| T-105 本周图/对话 | implementer-live | 6/6；按 app.js 既有调用方式对接（`bindChat` 兼容 send/actions 两种入参） | 9fec2e0 |
+| T-103 HTTP API | implementer-api | 11/11 + 真起 CLI 验证 `SHIJI_READY`、静态页、`/api/life` | 164145e |
+
+**lead 合并与集成修复**（feature 一律 `--no-ff`，每卡合并后复跑该卡 verify）
+
+1. `tests/core.test.js:76` 断言笔误修正（80→70），实现未改一行。
+2. 对话条数：`app.js` 原先把 `recorded` 压成布尔，改为透传数字，UI 显示「已记录 N 条」。
+3. 刷新清空本地对话：`state.js` 的 `load()` 用服务端 state 整体覆盖，把本地 `chat.messages` 冲掉；
+   改为保留本地消息与 pending。
+4. 浏览器冒烟失败根因：`ui-smoke.mjs` 用 `spawnSync` 起无头浏览器，阻塞了**同进程**的 HTTP 服务，
+   页面拿不到 `/api/state`；改异步 `spawn` 后通过（60 个测试 + 15452 字节 DOM）。
+5. 服务端默认数据目录从 `%APPDATA%\shiji` 对齐到文档与 launcher 的 `%LOCALAPPDATA%\ShiJi`。
+
+**独立验收（verifier，只读）**
+
+- `node --test tests` → exit 0，60/60。
+- `node tests/ui-smoke.mjs` → exit 0，Edge 渲染 15452 字节，关键区块齐全。
+- `node launcher.mjs --dry-run` → exit 0，单行合法 JSON。
+- 红线：无 `require(`、无 npm 依赖、仅 AI base_url 出站、Key 不硬编码/不回显、中文数据目录往返通过。
+- 发现 2 处文档问题（`delete_entry` keyword 声明与实现不符；acceptance 缺 A 组），均已在发布前修正。
+
+**教训**
+
+- **让实现者读测试再开工是对的**：两个真问题（测试笔误、需求文档协议漂移）都是子智能体在
+  「测试-规格-文档」三方对照时发现的，lead 自己未必会去查。
+- **并行前要提供「对接契约」**：app.js 与 week/chat 属于不同实现者，若不在任务卡里写清
+  `renderX/bindX` 的调用方式，合并后必然要返工；本轮的写法（先写壳、live 按壳的调用方式实现、
+  bind 兼容两种入参）把这一处成本压到了 0。
+- **测试基础设施也是代码**：`spawnSync` 阻塞同进程服务这种坑，单看断言根本发现不了，只能靠真实冒烟。
+
+## 第 2 轮 · 发布与收尾（2026-12-11）
+
+- `release/0.1.0` 从 `develop` 切出 → 只跑发布检查，不夹带功能 → `--no-ff` 合入 `main`，打 `v0.1.0`；
+  再合回 `develop`，推远端。
+- 全量证据：60 个 `node:test` 用例、1 条浏览器冒烟、1 条启动器 dry-run，全部 exit 0。

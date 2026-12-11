@@ -1,6 +1,6 @@
 // 浏览器冒烟：真实启动服务，用本机 Edge/Chrome 无头渲染首页并检查关键结构。
 // 用法：node tests/ui-smoke.mjs [--keep]
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -44,7 +44,8 @@ try {
   app = await createApp({ dataDir });
   const { port } = await app.listen(0);
 
-  const proc = spawnSync(browser, [
+  // 必须用异步 spawn：服务跑在本进程里，spawnSync 会阻塞事件循环导致页面请求永远拿不到响应。
+  const proc = spawn(browser, [
     '--headless=new',
     '--disable-gpu',
     '--no-first-run',
@@ -54,14 +55,23 @@ try {
     '--virtual-time-budget=8000',
     '--dump-dom',
     `http://127.0.0.1:${port}/`,
-  ], { encoding: 'utf8', timeout: 40000, maxBuffer: 32 * 1024 * 1024 });
+  ], { stdio: ['ignore', 'pipe', 'pipe'] });
 
-  const dom = proc.stdout || '';
+  let dom = '';
+  let stderr = '';
+  proc.stdout.on('data', (chunk) => { dom += chunk; });
+  proc.stderr.on('data', (chunk) => { stderr += chunk; });
+  const status = await new Promise((resolve) => {
+    const timer = setTimeout(() => { proc.kill(); resolve(null); }, 40000);
+    proc.on('close', (code) => { clearTimeout(timer); resolve(code); });
+    proc.on('error', () => { clearTimeout(timer); resolve(null); });
+  });
+
   const must = ['食纪', '今日概览', '今日记录', '本周视图', '设置'];
   const missing = must.filter((s) => !dom.includes(s));
-  if (proc.status !== 0 || missing.length) {
-    console.error(`[ui-smoke] 失败：status=${proc.status} 缺少 ${JSON.stringify(missing)}`);
-    if (proc.stderr) console.error(proc.stderr.slice(0, 2000));
+  if (status !== 0 || missing.length) {
+    console.error(`[ui-smoke] 失败：status=${status} 缺少 ${JSON.stringify(missing)}`);
+    if (stderr) console.error(stderr.slice(0, 2000));
     console.error(dom.slice(0, 1500));
     exitCode = 1;
   } else {
