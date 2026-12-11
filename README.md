@@ -71,6 +71,16 @@ docs/experiment-log.md  多智能体实验日志
 tests/                  验收契约（node:test + 浏览器冒烟）
 ```
 
+## 打包分发
+
+```powershell
+npm run dist      # 等价于 powershell -ExecutionPolicy Bypass -File scripts/package.ps1
+```
+
+产物 `dist/ShiJi-<version>-win.zip` 只含运行必需文件（`launcher.mjs`、`server/`、`public/`、
+`package.json`、`README.md`），解压后 `node launcher.mjs` 即可用；不含 `tests/`、`docs/`、`.git`。
+脚本会在打包后跑一次 `launcher.mjs --dry-run` 自检，失败即退出非 0。
+
 ## 测试
 
 ```powershell
