@@ -14,7 +14,7 @@ import { seedIfEmpty } from './lib/seed.js';
 import { createBackup, normalizeBackup } from './lib/backup.js';
 
 export const APP_NAME = '食纪';
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.2';
 
 const JSON_BODY_LIMIT = 1024 * 1024;
 const IMPORT_BODY_LIMIT = 5 * 1024 * 1024;
