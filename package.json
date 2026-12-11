@@ -1,6 +1,6 @@
 {
   "name": "shiji",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "食纪 · 一句话记账的饮食健康记录软件",
   "type": "module",

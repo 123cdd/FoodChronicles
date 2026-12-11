@@ -13,7 +13,9 @@ import { createInterface } from 'node:readline';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
 const POLL_INTERVAL_MS = 1000;
-const HEARTBEAT_TIMEOUT_MS = 8000;
+// 窗口被最小化/遮挡时 Chromium 会把定时器节流到约 1 次/分钟，心跳会变慢；
+// 因此“窗口关闭”以浏览器进程退出为准，心跳只做超长兜底（渲染进程卡死）。
+const HEARTBEAT_TIMEOUT_MS = 300000;
 const FIRST_HEARTBEAT_GRACE_MS = 30000;
 const READY_TIMEOUT_MS = 20000;
 const HTTP_TIMEOUT_MS = 2000;
