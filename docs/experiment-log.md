@@ -76,3 +76,5 @@ api 等 core+ai；live 等壳；验收等全部。
 - `release/0.1.0` 从 `develop` 切出 → 只跑发布检查，不夹带功能 → `--no-ff` 合入 `main`，打 `v0.1.0`；
   再合回 `develop`，推远端。
 - 全量证据：60 个 `node:test` 用例、1 条浏览器冒烟、1 条启动器 dry-run，全部 exit 0。
+- 发布后补做**真窗口生命周期实测**（临时数据目录、专属 `--user-data-dir`）：服务就绪 → 窗口打开 →
+  收到前端心跳 → 关闭窗口进程 → launcher 清理并 `exit 0`，残留 msedge 进程 0。A1 不再是纸面结论。
