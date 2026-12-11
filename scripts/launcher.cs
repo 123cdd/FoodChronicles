@@ -6,6 +6,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -13,6 +14,51 @@ using System.Windows.Forms;
 internal static class ShiJiLauncher
 {
     private const string LogName = "启动日志.txt";
+    private const int TokenQuery = 0x0008;
+    private const int TokenIntegrityLevel = 25;
+    private const int RidMedium = 0x2000;
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr process, int access, out IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr info, int length, out int returnedLength);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>当前进程的完整性级别 RID：0x1000=Low，0x2000=Medium；读不到返回 -1。</summary>
+    private static int CurrentIntegrityRid()
+    {
+        IntPtr token;
+        if (!OpenProcessToken(GetCurrentProcess(), TokenQuery, out token)) return -1;
+        try
+        {
+            int size;
+            GetTokenInformation(token, TokenIntegrityLevel, IntPtr.Zero, 0, out size);
+            if (size <= 0) return -1;
+            IntPtr buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                if (!GetTokenInformation(token, TokenIntegrityLevel, buffer, size, out size)) return -1;
+                IntPtr sid = Marshal.ReadIntPtr(buffer); // TOKEN_MANDATORY_LABEL.Sid
+                int subAuthorityCount = Marshal.ReadByte(sid, 1);
+                if (subAuthorityCount <= 0) return -1;
+                return Marshal.ReadInt32(sid, 8 + (subAuthorityCount - 1) * 4);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+        finally
+        {
+            CloseHandle(token);
+        }
+    }
 
     [STAThread]
     private static int Main(string[] args)
@@ -29,6 +75,24 @@ internal static class ShiJiLauncher
         if (!File.Exists(node))
         {
             MessageBox.Show("找不到内置的 node.exe，请重新解压完整的便携包。", "食纪", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+
+        // 低完整性（Low IL）环境下 Chromium 的渲染进程起不来：窗口会出现但整页空白，且不上报心跳。
+        // 这个标签由文件继承而来，进程自己无法提升权限（explorer/COM 转交实测都会被系统降回 Low），
+        // 只能明确告诉用户把整个文件夹复制到桌面/下载目录后重开——普通目录里双击即可正常工作。
+        // 带参数（--dry-run 等）不走这条提示，保持命令行语义。
+        if ((args == null || args.Length == 0)
+            && Environment.GetEnvironmentVariable("SHIJI_QUIET") != "1"
+            && CurrentIntegrityRid() < RidMedium)
+        {
+            string hint =
+                "食纪所在文件夹被 Windows 标记为「低完整性」级别。\r\n\r\n" +
+                "这种目录里启动的程序会被系统用受限权限运行，浏览器渲染进程起不来，窗口只会是一片空白。\r\n\r\n" +
+                "解决办法：把「食纪」整个文件夹复制到桌面或下载目录（或重新解压一次 zip），再到新位置双击 ShiJi.exe。\r\n" +
+                "复制不需要管理员权限，也不会影响已有数据。";
+            AppendLog(baseDir, 1, hint.Replace("\r\n", " "), "（双击启动被低完整性级别拦截）");
+            MessageBox.Show(hint, "食纪 · 请复制到普通目录后再打开", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
 
