@@ -3,7 +3,7 @@
 // 零依赖，只用 Node.js 内置模块。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
@@ -29,7 +29,7 @@ const HELP_TEXT = `食纪 · 启动器
 
 环境变量：
   SHIJI_BROWSER    指定浏览器可执行文件（优先于自动探测）
-  SHIJI_DATA_DIR   指定数据目录（默认 %LOCALAPPDATA%\\ShiJi）
+  SHIJI_DATA_DIR   指定数据目录（默认 %LOCALAPPDATA%\\ShiJi；不可写时回退到程序目录\\data、临时目录\\ShiJi-data）
 
 说明：
   窗口关闭、浏览器进程退出，或前端心跳超过 8 秒未更新时，
@@ -110,10 +110,61 @@ function findFreePort() {
   });
 }
 
-function resolveDataDir() {
-  if (process.env.SHIJI_DATA_DIR) return resolve(process.env.SHIJI_DATA_DIR);
-  const base = process.env.LOCALAPPDATA || homedir();
-  return join(base, 'ShiJi');
+// 浏览器临时配置目录：优先 %TEMP%；低完整性进程可能写不了 %TEMP%（EPERM），
+// 此时回退到程序目录下的 data\\window。
+async function createProfileDir() {
+  try {
+    return await mkdtemp(join(tmpdir(), 'shiji-window-'));
+  } catch {
+    const base = join(ROOT, 'data', 'window');
+    await mkdir(base, { recursive: true });
+    return mkdtemp(join(base, 's-'));
+  }
+}
+
+async function isWritableDir(dir) {
+  try {
+    await mkdir(dir, { recursive: true });
+  } catch {
+    return false;
+  }
+  const probe = join(dir, `.write-probe-${process.pid}`);
+  try {
+    await writeFile(probe, 'ok');
+    await rm(probe, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 依次尝试：显式配置 → %LOCALAPPDATA%\\ShiJi → 程序目录\\data → 临时目录\\ShiJi-data。
+// 低完整性（如从被标为 Low IL 的目录启动）进程写不了 %LOCALAPPDATA%，必须能回退，
+// 否则服务端创建数据文件失败、进程静默退出，用户只看到“双击没反应”。
+async function resolveDataDir() {
+  const explicit = process.env.SHIJI_DATA_DIR;
+  if (explicit) {
+    const dir = resolve(explicit);
+    if (await isWritableDir(dir)) return dir;
+    throw new Error(`SHIJI_DATA_DIR 指定的目录不可写：${dir}`);
+  }
+
+  const localAppData = process.env.LOCALAPPDATA || homedir();
+  const candidates = [
+    join(localAppData, 'ShiJi'),
+    join(ROOT, 'data'),
+    join(tmpdir(), 'ShiJi-data'),
+  ];
+  const rejected = [];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const dir = candidates[i];
+    if (await isWritableDir(dir)) {
+      if (i > 0) console.log(`[食纪] 默认数据目录不可写，已回退到：${dir}`);
+      return dir;
+    }
+    rejected.push(dir);
+  }
+  throw new Error(`没有可写的数据目录，已尝试：${rejected.join('；')}`);
 }
 
 function buildUrl(port) {
@@ -326,7 +377,13 @@ async function checkLife(url) {
 }
 
 async function runApp(browser) {
-  const dataDir = resolveDataDir();
+  let dataDir;
+  try {
+    dataDir = await resolveDataDir();
+  } catch (error) {
+    fail(`数据目录不可用：${error.message}`);
+    return;
+  }
   let lastError = null;
 
   for (let attempt = 1; attempt <= START_ATTEMPTS; attempt += 1) {
@@ -349,7 +406,12 @@ async function runApp(browser) {
     const url = buildUrl(port);
     console.log(`[食纪] 本地服务已就绪：${url}`);
 
-    profileDir = await mkdtemp(join(tmpdir(), 'shiji-window-'));
+    try {
+      profileDir = await createProfileDir();
+    } catch (error) {
+      fail(`无法创建浏览器临时目录：${error.message}`);
+      return;
+    }
     browserProc = spawn(browser, [
       `--app=${url}`,
       `--user-data-dir=${profileDir}`,

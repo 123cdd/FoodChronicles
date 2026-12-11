@@ -103,3 +103,24 @@ api 等 core+ai；live 等壳；验收等全部。
   便携包用「自带 node.exe + 20 行 C# 外观」换同样的双击体验，构建链仍只有系统自带工具。
 - 又踩一次编码坑：临时 PowerShell 脚本里写死中文路径，5.1 按 ANSI 读成乱码导致找不到 zip；
   改为由调用方通过环境变量传入路径。0.1.1 的教训同样适用于测试脚本。
+
+## 第 5 轮 · hotfix 0.2.1：双击没反应（2026-12-11）
+
+- 症状：用户双击 `dist/食纪-0.2.0-便携版/ShiJi.exe`，无窗口、无进程、无事件日志、无 Defender 记录。
+- 定位链（每一步都留证，不靠猜）：
+  1. 同目录复制到 `%TEMP%\shiji-ascii-test` 与 `%TEMP%\食纪测试` 都能正常开窗 → 排除中文路径；
+  2. 目录内跑探测程序：`whoami /all` 显示 **`Mandatory Label\Low Mandatory Level`**，而 Desktop 新建目录为 Medium；
+  3. 探测程序写 `%TEMP%` 抛 `UnauthorizedAccessException`，写自身目录成功 → Low IL 进程被强制策略挡住写 Medium 对象；
+  4. 结论：DSH 工作区目录树带 Low 完整性标签，子文件继承；从该树启动的 exe 按镜像标签以 Low IL 运行，
+     写不了 `%LOCALAPPDATA%`/`%TEMP%`，服务端起不来、包装器静默退出。
+- 修复（0.2.1，hotfix 分支从 main 切出）：
+  - `launcher.mjs`：数据目录改为可写性探测 + 四级回退（显式 env → LOCALAPPDATA → 程序目录\data → TEMP\ShiJi-data）；
+    浏览器临时目录同理回退到 `程序目录\data\window`；显式 `SHIJI_DATA_DIR` 不可写时明确报错。
+  - `scripts/launcher.cs`：重定向子进程 stdout/stderr，非零退出时写 `启动日志.txt` 并弹 MessageBox（`SHIJI_QUIET=1` 可抑制），
+    不再静默返回。
+- 验证矩阵（同一份 0.2.1 包）：
+  - Low IL 目录（工作区里解压）：进程 Low、窗口开、`/api/state` 200、数据落 `程序目录\data\db.json`、关闭窗口后 node 归零、临时配置清理；
+  - Medium 目录（Desktop 解压）：照常使用 `%LOCALAPPDATA%\ShiJi`，不产生旁路 data 目录；
+  - 故障注入（`SHIJI_DATA_DIR=C:\Windows\System32`）：退出码 1、日志如实记录「数据目录不可用」。
+- 教训：**「静默失败」是多智能体/自动化环境里最贵的 bug**。子进程退出码与 stderr 必须被上层捕获并可见；
+  另外把「从工作区直接运行产物」当成不可靠前提，产品要么自愈（可写回退），要么报错到用户看得见的地方。
