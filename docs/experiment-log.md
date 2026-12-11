@@ -88,3 +88,18 @@ api 等 core+ai；live 等壳；验收等全部。
 - 0.1.1 走完整 Gitflow：`release/0.1.1` → `main` 打 `v0.1.1` → 合回 `develop`，三个 ref 推送远端。
 - 经验：Windows PowerShell 5.1 会把无 BOM 的 UTF-8 脚本按 ANSI 解析，中文输出直接变成
   「字符串缺少终止符」；脚本正文与消息一律用 ASCII，中文只留在文档里。
+
+## 第 4 轮 · 便携版（0.2.0，2026-12-11）
+
+- 目标：让没装 Node.js 的 Windows 机器也能双击运行。没有引入 npm 依赖，也没有上 Electron：
+  - `scripts/launcher.cs`：50 行 C# 图形入口，定位同目录 `node.exe` + `launcher.mjs` 后静默启动，
+    退出码透传，找不到文件时用 MessageBox 说明；
+  - `scripts/build-portable.ps1`：用 Windows 自带的 .NET Framework `csc.exe` 编译入口（`/codepage:65001`），
+    复制当前 `node.exe`，打 `dist/ShiJi-<version>-portable-win-x64.zip`（36.9 MB）；
+    自检会解压并分别跑 `node.exe launcher.mjs --dry-run` 与 `ShiJi.exe --dry-run`。
+- 真机 E2E（便携包解压到独立目录 + 独立数据目录）：双击 `ShiJi.exe` → 窗口开在 56006 →
+  `/api/state` 200、种子 4 条 → 只杀该窗口的 Edge 进程 → 包装器 `exit 0`、残留进程 0。
+- 取舍：单文件 exe 需要 Node SEA + 资源注入 + 模块打包，会把「零依赖、无构建」的架构推翻；
+  便携包用「自带 node.exe + 20 行 C# 外观」换同样的双击体验，构建链仍只有系统自带工具。
+- 又踩一次编码坑：临时 PowerShell 脚本里写死中文路径，5.1 按 ANSI 读成乱码导致找不到 zip；
+  改为由调用方通过环境变量传入路径。0.1.1 的教训同样适用于测试脚本。
